@@ -9,11 +9,11 @@ The following list summarizes suggested advanced topics to add next. / 下面总
 ## Recommended Learning Route / 推荐学习路线
 
 - [x] `01_basic`: Basic syntax / 基础语法
-- [ ] `02_ownership`: Ownership, borrowing, and lifetimes / 所有权、借用和生命周期
+- [x] `02_ownership`: Ownership, borrowing, and lifetimes / 所有权、借用和生命周期
 - [ ] `03_struct_enum_pattern`: Structs, enums, and pattern matching / 结构体、枚举和模式匹配
 - [ ] `04_error_handling`: `Option`, `Result`, and error propagation / `Option`、`Result` 和错误传播
 - [ ] `05_collections_iterators`: Collections, iterators, and closures / 集合、迭代器和闭包
-- [ ] `06_modules_cargo`: Modules, crates, Cargo, and workspaces / 模块、crate、Cargo 和工作区
+- [ ] `06_cargo_modules_packages`: Cargo, modules, packages, dependencies, and workspaces / Cargo、模块、包、依赖和工作区
 - [ ] `07_traits_generics`: Traits, generics, and trait bounds / trait、泛型和 trait 约束
 - [ ] `08_smart_pointers`: Smart pointers and interior mutability / 智能指针和内部可变性
 - [ ] `09_concurrency`: Threads, channels, locks, `Send`, and `Sync` / 线程、通道、锁、`Send` 和 `Sync`
@@ -25,14 +25,14 @@ The following list summarizes suggested advanced topics to add next. / 下面总
 
 ### Ownership System / 所有权系统
 
-- [ ] Move semantics vs `Copy` / 移动语义与 `Copy`
-- [ ] Immutable borrowing with `&T` / 使用 `&T` 进行不可变借用
-- [ ] Mutable borrowing with `&mut T` / 使用 `&mut T` 进行可变借用
-- [ ] Borrow checker rules / 借用检查器规则
-- [ ] Slices: `&str` and `&[T]` / 切片：`&str` 和 `&[T]`
-- [ ] Lifetime basics / 生命周期基础
-- [ ] Lifetime annotations / 生命周期标注
-- [ ] Non-lexical lifetimes / 非词法生命周期
+- [x] Move semantics vs `Copy` / 移动语义与 `Copy`
+- [x] Immutable borrowing with `&T` / 使用 `&T` 进行不可变借用
+- [x] Mutable borrowing with `&mut T` / 使用 `&mut T` 进行可变借用
+- [x] Borrow checker rules / 借用检查器规则
+- [x] Slices: `&str` and `&[T]` / 切片：`&str` 和 `&[T]`
+- [x] Lifetime basics / 生命周期基础
+- [x] Lifetime annotations / 生命周期标注
+- [x] Non-lexical lifetimes / 非词法生命周期
 
 ### Type System / 类型系统
 
@@ -66,14 +66,27 @@ The following list summarizes suggested advanced topics to add next. / 下面总
 - [ ] Closures / 闭包
 - [ ] Ownership in iterator chains / 迭代器链中的所有权
 
-### Modules and Cargo / 模块和 Cargo
+### Cargo, Modules, and Project Management / Cargo、模块和项目管理
 
-- [ ] `mod`, `crate`, and module paths / `mod`、`crate` 和模块路径
+- [ ] Cargo project layout / Cargo 项目目录结构
+- [ ] `Cargo.toml` package metadata / `Cargo.toml` 包元数据
+- [ ] Binary crates and library crates / 二进制 crate 和库 crate
+- [ ] `src/main.rs`, `src/lib.rs`, and multiple binaries / `src/main.rs`、`src/lib.rs` 和多个二进制目标
+- [ ] `mod`, `crate`, `self`, `super`, and module paths / `mod`、`crate`、`self`、`super` 和模块路径
+- [ ] `use` imports and re-exports / `use` 导入和重新导出
 - [ ] Public and private visibility / 公有和私有可见性
-- [ ] Cargo packages and crates / Cargo package 和 crate
+- [ ] External crates from crates.io / 从 crates.io 导入外部 crate
+- [ ] Dependency version requirements / 依赖版本约束
+- [ ] `Cargo.lock` and reproducible builds / `Cargo.lock` 和可复现构建
+- [ ] Dev dependencies and build dependencies / 开发依赖和构建依赖
+- [ ] Git dependencies and local path dependencies / Git 依赖和本地路径依赖
+- [ ] Build commands: `cargo check`, `cargo build`, `cargo run`, and `cargo test` / 构建命令：`cargo check`、`cargo build`、`cargo run` 和 `cargo test`
+- [ ] Debug and release profiles / debug 和 release 构建配置
+- [ ] Build scripts with `build.rs` / 使用 `build.rs` 编写构建脚本
+- [ ] Examples, integration tests, and benches directories / `examples`、集成测试和基准测试目录
 - [ ] Cargo workspaces / Cargo 工作区
 - [ ] Feature flags / feature flags 特性开关
-- [ ] Documentation comments / 文档注释
+- [ ] Documentation comments and `cargo doc` / 文档注释和 `cargo doc`
 
 ### Smart Pointers / 智能指针
 
