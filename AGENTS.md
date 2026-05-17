@@ -64,3 +64,5 @@ Pull requests should include a concise description, list changed lesson director
 ## Agent-Specific Instructions
 
 Do not commit compiled binaries or generated test executables. Keep examples beginner-friendly and runnable with standard Rust tooling. Avoid large refactors when adding a new topic; preserve the numbered-topic structure and document each topic's own build/run commands when they differ.
+
+When the learner adds inline comments that start with `Q` or `TODO`, treat them as study notes to answer in place. Prefer adding concise explanatory comments directly next to `Q` comments, and complete `TODO` items with small runnable code examples when that is clearer than prose. Preserve the learner's original question/comment, keep explanations beginner-friendly, and run `rustfmt` plus the relevant `rustc` or `cargo test` command after editing when feasible.
