@@ -42,6 +42,10 @@ fn variables_and_basic_types() {
     // Rust 变量默认不可变，类似 C++ 中默认 const 的风格。
     let x = 10;
     println!("x = {x}");
+    // Q：let 和 const 有什么区别？
+    // A：let 是在函数运行时创建的局部绑定，可以 shadow，也可以写成 mut。
+    // const 是编译期常量，必须标注类型，不能 mut，通常定义在函数外，也可以定义在函数内。
+    // 可以把 const 理解成 C/C++ 里真正的常量定义，而 let 更像“默认不可变的局部变量”。
 
     // 需要修改时必须写 mut。
     let mut counter = 0;
@@ -69,7 +73,7 @@ fn variables_and_basic_types() {
 
     // shadowing：可以用新的 let 重新绑定同名变量，甚至改变类型。
     let value = "123";
-    let value: i32 = value.parse().expect("字符串应能解析为整数");
+    let value: i32 = value.parse().expect("字符串应能解析为整数"); // 字符串解析为数字
     println!("shadowed value = {value}");
 
     println!("MAX_SCORE = {MAX_SCORE}");
@@ -81,6 +85,8 @@ fn tuples_arrays_and_slices() {
     // 元组可以保存不同类型的固定数量数据。
     let person: (&str, i32, bool) = ("Alice", 20, true);
     println!("name={}, age={}, active={}", person.0, person.1, person.2);
+    // 居然是用点操作符访问
+    // 元组字段没有名字，所以用 .0、.1、.2 这种编号访问；元组结构体也是类似写法。
 
     // 可以用模式解构元组。
     let (name, age, active) = person;
@@ -88,12 +94,35 @@ fn tuples_arrays_and_slices() {
 
     // 数组长度固定，所有元素类型必须相同。
     let numbers: [i32; 5] = [1, 2, 3, 4, 5];
+    // Q：这里不初始化行吗？或者初始化为全0
+    // A：普通安全 Rust 里局部变量必须先初始化才能使用，不能像 C 那样留下未初始化数组。
+    // 全 0 可以用 [0; 5]，含义是“把 0 复制 5 份”。
+    // 类型标注写在变量后面：[元素类型; 长度]。
+    let zero_i32: [i32; 4] = [0; 4];
+    let zero_f64: [f64; 4] = [0.0; 4];
+    println!("zero_i32={:?}, zero_f64={:?}", zero_i32, zero_f64);
+    // Q：数组默认也是不可修改的吗？
+    // A：是的，绑定默认不可变。要修改元素必须写 let mut numbers = ...。
+
     let zeros = [0; 3]; // 等价于 [0, 0, 0]。
     println!("numbers[0]={}, zeros={:?}", numbers[0], zeros);
+    // Q：{:?}是什么意思？
+    // A：{:?} 使用 Debug 格式打印，适合数组、Vec、Option 等复合类型。
+    // {} 使用 Display 格式，更适合单个数字、字符串这类面向用户展示的类型。
 
     // 切片是对连续元素的一段借用，不拥有数据。
-    let middle: &[i32] = &numbers[1..4]; // 包含下标 1,2,3。
+    let middle: &[i32] = &numbers[1..4]; // 包含下标 1,2,3。左闭右开区间
     println!("middle slice = {:?}", middle);
+
+    // TODO：演示一下切片的使用方式，修改切片数据后原始数据如何变化
+    let mut editable = [10, 20, 30, 40, 50];
+    {
+        let part: &mut [i32] = &mut editable[1..4]; // 借用 editable 的一部分：20,30,40。
+        part[0] += 1;
+        part[2] += 10;
+        println!("mutable slice = {:?}", part);
+    } // part 的可变借用到这里结束，之后才能再次直接使用 editable。
+    println!("editable after slice mutation = {:?}", editable); // [10, 21, 30, 50, 50]
 }
 
 fn functions_and_expressions() {
@@ -104,19 +133,36 @@ fn functions_and_expressions() {
     println!("2 + 3 = {sum}");
 
     // Rust 中很多语法块是表达式，最后一行没有分号时作为返回值。
+    // 所以一个 block 是可以有返回值的
     let bigger = {
         let left = 8;
         let right = 13;
-        if left > right { left } else { right }
+        // Q：这样写也有点奇怪，如何理解？
+        // A：把 block 理解成“能计算出一个值的一小段代码”。这里 block 的值就是 if 表达式的值。
+        // 这种写法常用于需要先做几步临时计算，最后把结果赋给一个变量。
+        if left > right {
+            left
+        } else {
+            right
+        }
     };
     println!("bigger = {bigger}");
 
     // 单元类型 () 类似 C/C++ 中 void 表示“不返回有意义的值”。
+    // Q：() 是 void？那么为什么要返回？print_message 没有返回任何内容啊？这 unit 有什么意义？
+    // A：Rust 里所有表达式都有类型；“没有有意义返回值”的类型就是 ()。
+    // print_message 省略返回类型时等价于 -> ()，函数体最后隐式产生 ()。
+    // 这样 if、match、函数调用等语法在类型系统里更统一：有值就返回具体类型，没值就返回 ()。
     let unit: () = print_message("函数也可以返回 ()");
     println!("unit = {:?}", unit);
 }
 
+// Q：函数不用声明，只需要定义？可以先使用后定义？
+// A：同一个模块里的函数不需要提前声明，定义顺序不影响调用；Rust 编译器会先收集这些 item。
 fn add(left: i32, right: i32) -> i32 {
+    // Q：为什么返回值的写法这么奇怪？不能用return吗？
+    // A：可以用 return left + right;，但 Rust 惯用写法是让最后一个无分号表达式作为返回值。
+    // return 常用于提前返回；正常走到函数结尾时，用表达式更简洁。
     left + right // 没有分号，表示把这个表达式作为返回值。
 }
 
@@ -139,10 +185,16 @@ fn control_flow() {
     }
 
     // if 是表达式，所以可以直接赋值。
+    // 注意这里，if 是表达式，不太好理解
+    // Q：那 true/false 的结果类型可以不一样吗？比如一个是整数一个是浮点数？
+    // A：不行。作为表达式时，if 的每个分支必须产生同一种类型。
+    // 例如 if cond { 1 } else { 2 } 可以；if cond { 1 } else { 2.0 } 不可以。
+    // 如果只是执行语句、不把 if 的结果赋值，分支通常都返回 ()。
     let parity = if n % 2 == 0 { "even" } else { "odd" };
     println!("{n} is {parity}");
 
     // loop 是无限循环，可以用 break 返回一个值。
+    // break 可以返回值，也就是说，循环也有返回值
     let mut count = 0;
     let result = loop {
         count += 1;
@@ -160,6 +212,8 @@ fn control_flow() {
     }
 
     // for 循环常用于遍历迭代器或范围。
+    // Q：这里是 开区间 和 闭区间 的区别吗？
+    // A：是的。0..3 是左闭右开，包含 0、1、2；0..=3 是左闭右闭，包含 0、1、2、3。
     for x in 0..3 {
         println!("range excludes end: {x}");
     }
@@ -168,6 +222,7 @@ fn control_flow() {
     }
 }
 
+// TODO：之后再看这里的代码
 fn ownership_move_clone_and_copy() {
     println!("\n== 所有权、移动、克隆与 Copy ==");
 
