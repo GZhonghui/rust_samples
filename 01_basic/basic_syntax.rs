@@ -222,7 +222,6 @@ fn control_flow() {
     }
 }
 
-// TODO：之后再看这里的代码
 fn ownership_move_clone_and_copy() {
     println!("\n== 所有权、移动、克隆与 Copy ==");
 
@@ -231,6 +230,33 @@ fn ownership_move_clone_and_copy() {
     let s2 = s1;
     // println!("{s1}"); // 这里会编译失败：s1 的所有权已经移动给 s2。
     println!("s2 owns the string: {s2}");
+
+    // Q：String 直接赋值会移动所有权，那么普通的 i32 不会？总结一下哪些数据类型会转移，哪些不会转移
+    // A：默认规则都是“赋值会移动”。区别在于：实现了 Copy trait 的类型，移动会被自动复制替代。
+    // 常见 Copy 类型：整数、浮点数、bool、char、不可变引用 &T，以及只包含 Copy 字段的元组/数组。
+    // 常见非 Copy 类型：String、Vec<T>、HashMap<K,V>、Box<T>，以及拥有堆内存或资源的自定义类型。
+    // 判断经验：如果“按位复制后两个变量各自析构”会出问题，这种类型通常不能 Copy，只能 move 或 clone。
+    // Q：上面的例子，所有权转移之后，s1就消失了？还是不能用了？还是变成啥了？
+    // A：s1 这个名字仍在作用域里，但它已经处于“已被移动”的状态，不能再读取或使用。
+    // 它不是变成 null，也不是空字符串；Rust 直接禁止使用它，避免两个变量同时释放同一块堆内存。
+
+    // Q：String是非Copy，那&String是什么？
+    // A：&String 是“指向 String 的不可变引用”，引用本身很小，通常就是地址，所以它是 Copy。
+    // 复制 &String 只是复制这个引用，不会复制 String 的堆数据，也不会取得 String 的所有权。
+    // 注意：&String 很多时候可以写成 &str，更通用；后面 calculate_length 也可以改成接收 &str。
+    let original = String::from("borrowed text");
+    let reference: &String = &original;
+    let copied_reference = reference; // 复制的是引用本身，不复制 String 内容。
+    println!("reference={reference}, copied_reference={copied_reference}");
+
+    // let owned_string: String = reference; // 编译失败：&String 不能直接赋值给 String。
+    // 如果确实要从引用得到一个新的 String，必须显式复制字符串内容。
+    let owned_by_clone: String = reference.clone();
+    let owned_by_to_string: String = reference.to_string();
+    let owned_from_str: String = String::from(reference.as_str());
+    println!(
+        "owned_by_clone={owned_by_clone}, owned_by_to_string={owned_by_to_string}, owned_from_str={owned_from_str}"
+    );
 
     // clone 会深拷贝堆数据。
     let s3 = String::from("world");
@@ -274,7 +300,18 @@ fn borrowing_and_references() {
     // 借用规则：
     // 1. 同一时间可以有任意多个不可变引用。
     // 2. 或者只能有一个可变引用。
+    // Q：为什么只能有一个可变引用？那我要是要在多个函数中修改这个值怎么办呢？
+    // A：核心原因是避免“同时读写”或“同时多处写”造成数据竞争和逻辑混乱。
+    // 多个函数都要修改同一个值时，通常按顺序把 &mut 传进去：一个函数改完并结束借用，再传给下一个函数。
+    // Q：这些函数不能同时运行？要是想同时运行呢？
+    // A：普通 &mut T 表示独占访问，所以不能让多个线程同时拿到同一个 &mut。
+    // 真要并发修改，要用后面会学的同步类型，例如 Mutex<T>、RwLock<T> 或原子类型。
     // 3. 引用必须始终有效，不能悬垂。
+    // Q：什么叫有效？什么叫悬垂？
+    // A：有效是指引用指向的数据还活着，而且引用期间没有违反借用规则。
+    // 悬垂引用就是引用指向的数据已经被释放或离开作用域；Rust 编译器会阻止这种代码。
+    // Q：所以这里的 r1 的类型是？
+    // A：r1 的类型是 &String，表示“对 String 的不可变引用”。
     let r1 = &name;
     let r2 = &name;
     println!("immutable refs: {r1}, {r2}");
@@ -282,8 +319,19 @@ fn borrowing_and_references() {
     let r3 = &mut name;
     r3.push('!');
     println!("mutable ref: {r3}");
+
+    // Q：上面的注释混用了「引用」和「借用」，所以这两个到底是不是一个概念？
+    // A：不是完全同一个概念。引用是值本身的类型，比如 &String 或 &mut String。
+    // 借用是动作/关系：创建引用时，就是在不可变借用或可变借用原来的数据。
+    let readonly_len = calculate_length(&mut name);
+    println!("readonly len through mutable reference = {readonly_len}");
 }
 
+// 形参和实参都需要带 & 符号，mut 是否带也需要统一
+// Q：能不能向下兼容？比如C++中 int* 可以赋值给 const int*
+// A：可以从 &mut T 临时“降级”成 &T 使用，因为可变引用也有读取权限。
+// 但不能反过来从 &T 升级成 &mut T，因为不可变借用没有独占修改权限。
+// 例如上面的 calculate_length(&mut name) 可以调用，因为函数只需要 &String。
 fn calculate_length(value: &String) -> usize {
     value.len()
 }
@@ -296,19 +344,32 @@ fn string_and_str() {
     println!("\n== String 与 &str ==");
 
     // &str 是字符串切片，通常指向二进制中的静态字符串或 String 的一部分。
-    let literal: &str = "hello";
+    // 更准确地说，"hello" 是字符串字面量，存放在程序的只读数据区；literal 是指向它的 &str。
+    let literal: &str = "hello"; // 常量
 
     // String 是可增长、拥有所有权的堆分配字符串。
     let mut owned = String::from(literal);
     owned.push(' ');
-    owned.push_str("Rust");
+    owned.push_str("Rust"); // 可修改
     println!("owned = {owned}");
 
     // Rust 字符串是 UTF-8，按字节索引可能切到字符中间，所以不支持 s[0]。
+    // Q：啥意思？什么叫不支持 s[0]？你想表达什么？
+    // A：String/&str 不能直接写 text[0] 取“第 0 个字符”。
+    // 因为 UTF-8 里一个字符可能占多个字节，比如 "中" 占 3 个字节。
+    // 如果允许 s[0]，返回的是第 0 个字节还是第 0 个字符会有歧义，而且按字节切可能切坏字符。
+    // let first = "中文"[0]; // 这类写法不能编译。
+    // Q：字符串不能使用下标取值不是很奇怪吗？英文字符串也不行吗？Rust能判断一个字符串是不是英文吗？
+    // A：英文字符串也不能用 s[0]。Rust 不为 &str/String 实现整数下标访问，规则对所有字符串一致。
+    // 编译器不会把“这个字符串刚好全是 ASCII”作为类型信息；运行时可以用 s.is_ascii() 判断。
+    // 如果确定要按字节处理 ASCII，可以用 s.as_bytes()[0]；如果要按字符处理，用 s.chars().next()。
     for ch in "中文".chars() {
         println!("char = {ch}");
     }
 
+    // chars 和 bytes 的区别是？
+    // A：chars() 按 Unicode 字符遍历；bytes() 按 UTF-8 原始字节遍历。
+    // "A中".chars() 是 'A' 和 '中' 两个字符；bytes() 是 1 + 3 个字节。
     for byte in "A中".bytes() {
         println!("byte = {byte}");
     }
@@ -320,14 +381,29 @@ fn string_and_str() {
 
 fn first_word(s: &str) -> &str {
     // bytes() 遍历字节；enumerate() 产生 (下标, 值)。
+    // Q：这是什么循环方式？
+    // A：这是“迭代器 + 模式解构”的 for 循环。
+    // s.as_bytes().iter() 产生 &u8；enumerate() 把每项变成 (usize, &u8)。
+    // for (i, &item) 同时取出下标 i，并把 &u8 解引用成 u8 放进 item。
     for (i, &item) in s.as_bytes().iter().enumerate() {
         if item == b' ' {
+            // Q：这个下标是什么意思？
+            // A：i 是空格所在的字节下标。因为英文空格是单字节，用它切字符串边界是安全的。
+            // Q：我是说i前面的两个点是什么意思
+            // A：.. 是范围语法。s[..i] 等价于“从开头切到 i 之前”，不包含 i。
+            // 也可以写完整一点：s[0..i]。类似地，s[i..] 表示从 i 到结尾，s[a..b] 表示 [a, b)。
             return &s[..i];
         }
     }
+    // 这种奇葩的写法真的很难看...
+    // 确实不算直观。这里是为了提前展示切片和迭代器；以后也可以用 split_whitespace() 写得更直接。
     s
 }
 
+// Q：这是什么东西解释一下，#的一行是干什么的？
+// A：#[derive(...)] 是属性 attribute，类似给编译器的指令。
+// derive 会让编译器自动为这个类型生成某些 trait 的实现。
+// Debug 允许用 {:?} 打印 User；Clone 允许调用 user.clone() 做显式复制。
 #[derive(Debug, Clone)]
 struct User {
     id: UserId,
